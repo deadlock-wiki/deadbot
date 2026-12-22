@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "Deadbot" 
-version = "1.20.1"
+version = "1.20.2"
 description = "Bot that lives to serve deadlock.wiki"
 readme = "README.md"
 authors=[]
@@ -17,7 +17,7 @@ python-dotenv = "^1.0.1"
 requests = "^2.32.3"
 tzdata = "^2024.2"
 loguru = ">=0.7.2,<0.9.0"
-zstandard = "^0.25.0"
+zstandard = ">=0.25,<0.27"
 pillow = "^12.2.0"
 
 [tool.poetry.group.build.dependencies]
