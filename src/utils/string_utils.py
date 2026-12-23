@@ -61,6 +61,7 @@ IGNORE_KEYS = [
     'DisarmDuration',
     '\u200bไซเลนเซอร์\u200badius',
     '',
+    'ability_status',
 ]
 
 
