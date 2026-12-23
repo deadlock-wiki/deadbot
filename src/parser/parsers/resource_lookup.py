@@ -1,7 +1,11 @@
 from loguru import logger
-
 from utils import json_utils
 from utils.string_utils import is_truthy
+
+# Variants that share a display name with a standard item.
+EXCLUDED_ITEM_KEYS = {
+    'upgrade_white_elephant_gift',
+}
 
 
 class ResourceLookupParser:
@@ -87,7 +91,7 @@ class ResourceLookupParser:
         for item_key, item in self.parsed_items.items():
             if not isinstance(item, dict) or not item.get('Name'):
                 continue
-            if item.get('IsDisabled'):
+            if item.get('IsDisabled') or item_key in EXCLUDED_ITEM_KEYS:
                 continue
 
             name = item['Name']
