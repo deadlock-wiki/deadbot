@@ -72,6 +72,7 @@ class Decompiler:
         # All folders but voice lines and dev for now
         LOCALIZATION_FOLDERS = [
             'citadel_attributes',
+            'citadel_christmas_items',
             'citadel_gc',
             'citadel_gc_hero_names',
             'citadel_gc_mod_names',
