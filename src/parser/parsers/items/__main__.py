@@ -27,6 +27,7 @@ class ParsedItemData(TypedDict, total=False):
     Description: str | None
     Cost: int | None
     Tier: int | None
+    ChristmasBrokerTier: int
     Activation: object
     Slot: object
     Components: object
@@ -95,6 +96,7 @@ class ItemParser:
             shop_filters = self._format_pipe_sep_string(item_value['m_eShopFilters'], maps.get_shop_filter)
 
         tier = maps.get_tier(item_value.get('m_iItemTier'))
+        christmas_broker_tier = maps.get_tier(item_value.get('m_eChristmasBrokerTier'))
         cost = None
         if tier is not None:
             cost = self.generic_data['m_nItemPricePerTier'][int(tier)]
@@ -118,6 +120,9 @@ class ItemParser:
             'StreetBrawl': is_street_brawl,
             'IsImbue': self._is_imbue(item_value),
         }
+
+        if christmas_broker_tier is not None:
+            parsed_item_data['ChristmasBrokerTier'] = int(christmas_broker_tier)
 
         # Process attributes and extract scaling information
         for attr_key in item_ability_attrs:

@@ -28,6 +28,7 @@ class ItemCardParser:
             'Description',
             'Cost',
             'Tier',
+            'ChristmasBrokerTier',
             'Slot',
             'Activation',
             'Components',
@@ -56,6 +57,9 @@ class ItemCardParser:
             'StreetBrawl': item.get('StreetBrawl'),
             'IsImbue': item.get('IsImbue'),
         }
+
+        if item.get('ChristmasBrokerTier') is not None:
+            card['ChristmasBrokerTier'] = item['ChristmasBrokerTier']
 
         # Parse tooltip sections if available
         raw_ability = self.abilities.get(key)
@@ -148,21 +152,21 @@ class ItemCardParser:
                 for prop in important_props:
                     if isinstance(prop, dict):
                         key = prop.get('Key') or prop.get('m_strImportantProperty')
-                        value_key = (
-                            prop.get('m_strStatusEffectValue')
-                            or prop.get('StatusEffectValue')
-                        )
+                        value_key = prop.get('m_strStatusEffectValue') or prop.get('StatusEffectValue')
                     else:
                         key = prop
                         value_key = None
 
                     status_effect = None
                     if key and key.startswith('StatusEffect'):
-                        status_effect = key[len('StatusEffect'):]
+                        status_effect = key[len('StatusEffect') :]
 
                     self._assign_prop(
-                        parsed, key, target='Main',
-                        value_key=value_key, status_effect=status_effect,
+                        parsed,
+                        key,
+                        target='Main',
+                        value_key=value_key,
+                        status_effect=status_effect,
                     )
 
                 # Normal properties (Alt, or Cooldown/ChargeUp)
