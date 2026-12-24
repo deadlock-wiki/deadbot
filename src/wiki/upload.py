@@ -386,11 +386,8 @@ class WikiUpload:
 
     def _update_latest_update_page(self):
         """
-        Updates Data:LatestUpdate.json with the date of the newest update changelog,
-        so the wiki can display how long ago the latest update was released.
-
-        The page is never moved backward: if it is already set to a newer date than
-        the latest changelog, it is left untouched.
+        Updates Data:LatestUpdate.json and the Latest Update redirect using the
+        date of the newest update changelog. Neither page is moved backward.
         """
         changelog_dir = os.path.join(self.OUTPUT_DIR, 'changelogs', 'wiki')
         if not os.path.isdir(changelog_dir):
@@ -429,21 +426,51 @@ class WikiUpload:
 
         if current_date == latest_date:
             logger.trace(f'{page_title} already set to {latest_date.strftime("%Y-%m-%d")}')
-            return
-
-        if current_date and current_date > latest_date:
+        elif current_date and current_date > latest_date:
             logger.warning(
                 f'{page_title} is set to a newer update ({current_date.strftime("%Y-%m-%d")}) '
                 f'than the latest changelog ({latest_date.strftime("%Y-%m-%d")}), skipping'
             )
+            latest_date = current_date
+        else:
+            logger.info(f'Updating {page_title} to {latest_date.strftime("%Y-%m-%d")}')
+            if not self.dry_run:
+                page.save(updated_text, summary=self.upload_message, minor=False, bot=True)
+                logger.success(f'Successfully updated {page_title}')
+
+        # The redirect may be stale even when the JSON already has the correct date.
+        self._update_latest_update_redirect(latest_date)
+
+    def _update_latest_update_redirect(self, latest_date):
+        target = f'Update:{latest_date.strftime("%B")} {latest_date.day}, {latest_date.year}'
+        page = self.site.pages['Latest Update']
+        updated_text = f'#REDIRECT [[{target}]]'
+
+        if page.exists:
+            current_text = page.text()
+            match = re.match(r'\s*#redirect\s*\[\[\s*Update:(.*?)\s*\]\]', current_text, flags=re.IGNORECASE)
+            if not match:
+                logger.warning('Latest Update is not an update-page redirect; skipping to preserve existing content')
+                return
+
+            try:
+                current_date = datetime.strptime(match.group(1).replace('_', ' ').strip(), '%B %d, %Y')
+            except ValueError:
+                logger.warning('Could not parse Latest Update redirect date; skipping')
+                return
+
+            if current_date >= latest_date:
+                logger.trace('Latest Update redirect already points to the same or a newer update')
+                return
+
+            # Preserve any comments or categories following the redirect.
+            updated_text += current_text[match.end() :]
+
+        if not self.site.pages[target].exists:
+            logger.warning(f'Latest Update target "{target}" does not exist; skipping redirect update')
             return
 
-        logger.info(f'Updating {page_title} to {latest_date.strftime("%Y-%m-%d")}')
-        if self.dry_run:
-            return
-
-        page.save(updated_text, summary=self.upload_message, minor=False, bot=True)
-        logger.success(f'Successfully updated {page_title}')
+        self._update_page(page, updated_text)
 
     def _update_page(self, page, updated_text):
         logger.info(f'Updating page: "{page.name}"')
