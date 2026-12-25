@@ -3,6 +3,14 @@ from loguru import logger
 from utils import json_utils
 from utils.string_utils import is_truthy
 
+# Resources intentionally excluded from the lookup.
+EXCLUDED_RESOURCE_KEYS = {
+    'cosmetic_item_snowball',
+    'cosmetic_item_voting_poster',
+    'upgrade_white_elephant_gift',
+    'rutger_cheat_death',  # Same name as the Cheat Death item; retain the item lookup.
+}
+
 
 class ResourceLookupParser:
     """
@@ -24,20 +32,34 @@ class ResourceLookupParser:
         lookup = {}
         ability_to_hero = {}
 
+        def add_resource(entry):
+            key = entry['key']
+            if key in EXCLUDED_RESOURCE_KEYS:
+                return
+
+            lower_name = entry['name'].lower()
+            existing = lookup.get(lower_name)
+            if existing is not None:
+                raise ValueError(
+                    f'Duplicate resource name "{entry["name"]}": '
+                    f'{existing["key"]} and {key}. Add one key to EXCLUDED_RESOURCE_KEYS.'
+                )
+
+            lookup[lower_name] = entry
+
         # Process Heroes
         for hero_key, hero in self.parsed_heroes.items():
             if not isinstance(hero, dict) or not hero.get('Name'):
                 continue
 
             name = hero['Name']
-            lower_name = name.lower()
             is_disabled = bool(hero.get('IsDisabled'))
 
-            lookup[lower_name] = {
+            add_resource({
                 'name': name,
                 'key': hero_key,
                 'type': 'hero',
-            }
+            })
 
             # Map ability keys to their parent hero for linking
             # Non-disabled heroes take priority over disabled ones for shared abilities
@@ -60,7 +82,6 @@ class ResourceLookupParser:
                 continue
 
             name = ability['Name']
-            lower_name = name.lower()
             parent = ability_to_hero.get(ability_key)
             hero_name = parent['hero_name'] if parent else None
             hero_key = parent['hero_key'] if parent else None
@@ -69,19 +90,13 @@ class ResourceLookupParser:
             if hero_name is None:
                 continue
 
-            existing = lookup.get(lower_name)
-            if existing is not None and existing['type'] == 'ability':
-                # Prefer the entry that is linked to a hero over an orphan
-                if existing.get('hero_name') is not None:
-                    continue
-
-            lookup[lower_name] = {
+            add_resource({
                 'name': name,
                 'key': ability_key,
                 'hero_name': hero_name,
                 'hero_key': hero_key,
                 'type': 'ability',
-            }
+            })
 
         # Process Items
         for item_key, item in self.parsed_items.items():
@@ -91,12 +106,11 @@ class ResourceLookupParser:
                 continue
 
             name = item['Name']
-            lower_name = name.lower()
 
-            lookup[lower_name] = {
+            add_resource({
                 'name': name,
                 'key': item_key,
                 'type': 'item',
-            }
+            })
 
         return json_utils.sort_dict(lookup)
