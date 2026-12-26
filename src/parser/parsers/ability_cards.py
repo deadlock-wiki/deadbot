@@ -134,6 +134,7 @@ class AbilityCardsParser:
             'm_strAbilityPropertyUpgradeRequired',
             'm_vecAbilityPropertiesBlock',
             'm_strLocString',
+            'm_strTechPowerFromWeaponDamageLocString',
             'm_vecBasicProperties',
         ]
 
